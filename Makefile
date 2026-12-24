@@ -34,9 +34,10 @@ export OFILES		:=	$(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 			-I$(CURDIR)/$(BUILD) \
-			-I$(LIBOGC_INC)
+			-I$(LIBOGC_INC) \
+			-I$(DEVKITPRO)/libogc/include
 
-export LIBPATHS	:=	-L$(LIBOGC_LIB)
+export LIBPATHS	:=	-L$(LIBOGC_LIB) -L$(DEVKITPRO)/libogc/lib/wii
 
 ifeq ($(strip $(CPPFILES)),)
 	export LD	:=	$(CC)
@@ -46,7 +47,7 @@ endif
 
 export _VPATH_		:=	$(foreach dir,$(DATA),$(CURDIR)/$(dir))
 
-.PHONY: all clean dol elf
+.PHONY: all clean
 
 all: $(OUTPUT).dol
 
@@ -61,7 +62,7 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
-$(OFILES_BIN): %.o:
+%.raw.o: %.raw
 	@echo $(notdir $<)
 	$(bin2o)
 
