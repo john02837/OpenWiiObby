@@ -13,6 +13,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitppc
 
     steps:
       - name: Checkout repository
@@ -20,33 +22,10 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Cache devkitPro
-        id: cache-dkp
-        uses: actions/cache@v4
-        with:
-          path: /opt/devkitpro
-          key: devkitpro-wii-v1-${{ hashFiles('.github/workflows/build-wii.yml') }}
-
-      - name: Install devkitPro and wii-dev
-        if: steps.cache-dkp.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          sudo mkdir -p /opt/devkitpro
-          sudo chown -R "$USER:$USER" /opt/devkitpro
-
-          curl -fsSL https://apt.devkitpro.org/install-devkitpro-pacman -o /tmp/install-devkitpro-pacman
-          chmod +x /tmp/install-devkitpro-pacman
-          yes | /tmp/install-devkitpro-pacman
-
-          source /opt/devkitpro/devkit-env.sh
-          sudo dkp-pacman -Syu --noconfirm
-          sudo dkp-pacman -S --noconfirm wii-dev
-
       - name: Build DOL
         shell: bash
         run: |
           set -euo pipefail
-          source /opt/devkitpro/devkit-env.sh
           make -j"$(nproc)"
 
       - name: Stage Homebrew Channel package
