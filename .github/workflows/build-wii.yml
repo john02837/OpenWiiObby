@@ -28,14 +28,14 @@ jobs:
           set -euo pipefail
           make -j"$(nproc)"
 
-      - name: Stage Homebrew Channel package
-        run: |
-          set -euo pipefail
-          mkdir -p dist/apps/my-app
-          cp boot.dol dist/apps/my-app/boot.dol
-          [ -f meta.xml ] && cp meta.xml dist/apps/my-app/meta.xml || true
-          [ -f icon.png ] && cp icon.png dist/apps/my-app/icon.png || true
-
+      - - name: Stage Homebrew Channel package
+          shell: bash
+          run: |
+            set -euo pipefail
+            mkdir -p dist/apps/obby
+            cp obby.dol dist/apps/obby/boot.dol
+            [ -f meta.xml ] && cp meta.xml dist/apps/obby/meta.xml || true
+            [ -f icon.png ] && cp icon.png dist/apps/obby/icon.png || true
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
