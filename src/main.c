@@ -18,13 +18,13 @@ extern const uint8_t you_win_not_raw[];
 extern const uint8_t you_win_not_raw_end[];
 
 typedef struct {
-    const uint8_t *data;
-    uint32_t size;
+    const uint8_t *start;
+    const uint8_t *end;
 } AudioClip;
 
 static const AudioClip LOSE_CLIPS[] = {
-    { nice_try_raw,    0 }, /* populated at runtime from *_raw_size */
-    { you_win_not_raw, 0 },
+    { nice_try_raw,    nice_try_raw_end },
+    { you_win_not_raw, you_win_not_raw_end },
 };
 
 #define LOSE_CLIP_COUNT (sizeof(LOSE_CLIPS) / sizeof(LOSE_CLIPS[0]))
@@ -56,10 +56,6 @@ static void respawn_at_checkpoint(Player *p) {
 }
 
 static void play_random_lose_clip(uint32_t frame) {
-    /* Small cooldown so rapid edge-falls do not spam overlapping voices */
-    if (frame - 0 < 30) {
-        /* Keep a simple per-call guard via static state below */
-    }
     static uint32_t cooldown_until = 0;
     if (frame < cooldown_until) {
         return;
@@ -67,14 +63,14 @@ static void play_random_lose_clip(uint32_t frame) {
     cooldown_until = frame + 45;
 
     int idx = rand() % (int)LOSE_CLIP_COUNT;
-    const uint8_t *buf = (idx == 0) ? nice_try_raw : you_win_not_raw;
-    uint32_t size = (idx == 0) ? nice_try_raw_size : you_win_not_raw_size;
+    const AudioClip *clip = &LOSE_CLIPS[idx];
+    uint32_t size = (uint32_t)(clip->end - clip->start);
 
-    if (buf != NULL && size > 0) {
+    if (clip->start != NULL && size > 0) {
         ASND_StopVoice(0);
         /* 16-bit PCM mono at 22050 Hz (Big-Endian) */
         ASND_SetVoice(0, VOICE_MONO_16BIT, 22050, 0,
-                       (void *)buf, (s32)size, 220, 220, NULL);
+                       (void *)clip->start, (s32)size, 220, 220, NULL);
     }
 }
 
@@ -103,7 +99,7 @@ static void init_video_and_audio(void) {
 int main(void) {
     init_video_and_audio();
 
-    srand(ticks_to_millisecs(gettime()));
+    srand((unsigned int)ticks_to_millisecs(gettime()));
 
     Player player = {
         .checkpoint_idx = 0,
@@ -201,7 +197,6 @@ int main(void) {
             respawn_at_checkpoint(&player);
         }
 
-        /* Minimal status overlay (swap in GX rendering once your camera/mesh pass is ready) */
         printf("\x1b[2J\x1b[H");
         printf("OpenWiiObby (12 Platforms)\n");
         printf("--------------------------\n");
