@@ -12,13 +12,20 @@ INCLUDES	:=
 
 ARCH		:=	-mrvl -mcpu=750 -meabi -mhard-float
 
-CFLAGS		:=	-g -O2 -Wall $(ARCH) $(MACHDEP) $(INCLUDE) -DGEKKO -DHW_RVL
+LIBOGC_INC_FIXED := $(if $(LIBOGC_INC),$(LIBOGC_INC),$(DEVKITPRO)/libogc/include)
+LIBOGC_LIB_FIXED := $(if $(LIBOGC_LIB),$(LIBOGC_LIB),$(DEVKITPRO)/libogc/lib/wii)
+
+CFLAGS		:=	-g -O2 -Wall $(ARCH) $(MACHDEP) \
+			-I$(CURDIR)/$(BUILD) \
+			-I$(LIBOGC_INC_FIXED) \
+			-DGEKKO -DHW_RVL
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
-LDFLAGS		:=	-g $(ARCH) $(MACHDEP) -Wl,-Map,$(notdir $@).map
+LDFLAGS		:=	-g $(ARCH) $(MACHDEP) -L$(LIBOGC_LIB_FIXED) -Wl,-Map,$(notdir $@).map
 
 LIBS		:=	-lwpad -lasnd -lfat -logc -lm
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
+
 export OUTPUT	:=	$(CURDIR)/$(TARGET)
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 			$(foreach dir,$(DATA),$(CURDIR)/$(dir))
@@ -34,10 +41,8 @@ export OFILES		:=	$(CPPFILES:.cpp=.o) $(CFILES:.c=.o) $(SFILES:.s=.o)
 
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 			-I$(CURDIR)/$(BUILD) \
-			-I$(LIBOGC_INC) \
-			-I$(DEVKITPRO)/libogc/include
-
-export LIBPATHS	:=	-L$(LIBOGC_LIB) -L$(DEVKITPRO)/libogc/lib/wii
+			-I$(LIBOGC_INC_FIXED)
+export LIBPATHS	:=	-L$(LIBOGC_LIB_FIXED)
 
 ifeq ($(strip $(CPPFILES)),)
 	export LD	:=	$(CC)
@@ -62,7 +67,9 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
-%.raw.o: %.raw
+# Build data/*.raw -> build/*.raw.o using bin2o (or raw2c/bin2s)
+$(BUILDDIR)/%.raw.o: $(CURDIR)/$(DATA)/%.raw
+	@mkdir -p $(dir $@)
 	@echo $(notdir $<)
 	$(bin2o)
 
