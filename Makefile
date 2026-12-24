@@ -17,7 +17,7 @@ LIBOGC_LIB_FIXED := $(if $(LIBOGC_LIB),$(LIBOGC_LIB),$(DEVKITPRO)/libogc/lib/wii
 CFLAGS		:=	-g -O2 -Wall $(ARCH) $(MACHDEP) -I$(CURDIR)/$(BUILD) -I$(LIBOGC_INC_FIXED) -DGEKKO -DHW_RVL
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 LDFLAGS		:=	-g $(ARCH) $(MACHDEP) -L$(LIBOGC_LIB_FIXED) -Wl,-Map,$(CURDIR)/$(TARGET).map
-LIBS		:=	-lwpad -lasnd -lfat -logc -lm
+LIBS		:=	-lwiiuse -lbte -lasnd -lfat -logc -lm
 
 OUTPUT		:=	$(CURDIR)/$(TARGET)
 BUILDDIR	:=	$(CURDIR)/$(BUILD)
