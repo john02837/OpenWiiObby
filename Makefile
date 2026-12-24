@@ -8,26 +8,29 @@ TARGET		:=	obby
 BUILD		:=	build
 SOURCES		:=	src
 DATA		:=	data
-INCLUDES	:=
 
 ARCH		:=	-mrvl -mcpu=750 -meabi -mhard-float
 
-CFLAGS		:=	-g -O2 -Wall $(ARCH) $(MACHDEP) -I$(CURDIR)/$(BUILD) -I$(DEVKITPRO)/libogc/include -DGEKKO -DHW_RVL
+LIBOGC_INC_FIXED := $(if $(LIBOGC_INC),$(LIBOGC_INC),$(DEVKITPRO)/libogc/include)
+LIBOGC_LIB_FIXED := $(if $(LIBOGC_LIB),$(LIBOGC_LIB),$(DEVKITPRO)/libogc/lib/wii)
+
+CFLAGS		:=	-g -O2 -Wall $(ARCH) $(MACHDEP) -I$(CURDIR)/$(BUILD) -I$(LIBOGC_INC_FIXED) -DGEKKO -DHW_RVL
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
-LDFLAGS		:=	-g $(ARCH) $(MACHDEP) -L$(DEVKITPRO)/libogc/lib/wii -Wl,-Map,$(notdir $@).map
+LDFLAGS		:=	-g $(ARCH) $(MACHDEP) -L$(LIBOGC_LIB_FIXED) -Wl,-Map,$(CURDIR)/$(TARGET).map
 LIBS		:=	-lwpad -lasnd -lfat -logc -lm
 
-export OUTPUT	:=	$(CURDIR)/$(TARGET)
-export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) $(foreach dir,$(DATA),$(CURDIR)/$(dir))
-export BUILDDIR	:=	$(CURDIR)/$(BUILD)
+OUTPUT		:=	$(CURDIR)/$(TARGET)
+BUILDDIR	:=	$(CURDIR)/$(BUILD)
 
-CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.raw)))
+CFILES		:=	$(notdir $(wildcard $(SOURCES)/*.c))
+BINFILES	:=	$(notdir $(wildcard $(DATA)/*.raw))
 
-export OFILES_BIN	:=	$(addsuffix .o,$(BINFILES))
-export OFILES		:=	$(CFILES:.c=.o)
-export INCLUDE		:=	-I$(CURDIR)/$(BUILD) -I$(DEVKITPRO)/libogc/include
-export LIBPATHS		:=	-L$(DEVKITPRO)/libogc/lib/wii
+HEADERS_BIN	:=	$(patsubst %.raw,$(BUILDDIR)/%_raw.h,$(BINFILES))
+OFILES_BIN	:=	$(patsubst %.raw,$(BUILDDIR)/%_raw.o,$(BINFILES))
+OFILES		:=	$(patsubst %.c,$(BUILDDIR)/%.o,$(CFILES))
+
+export INCLUDE	:=	-I$(BUILDDIR) -I$(LIBOGC_INC_FIXED)
+export LIBPATHS	:=	-L$(LIBOGC_LIB_FIXED)
 export LD		:=	$(CC)
 
 .PHONY: all clean
@@ -35,14 +38,25 @@ export LD		:=	$(CC)
 all: $(OUTPUT).dol
 
 $(OUTPUT).dol: $(OUTPUT).elf
+	@elf2dol $< $@
+
 $(OUTPUT).elf: $(OFILES) $(OFILES_BIN)
+	@echo "Linking $@"
+	@$(CC) $(OFILES) $(OFILES_BIN) $(LDFLAGS) $(LIBS) -o $@
+
+$(BUILDDIR)/%.o: $(CURDIR)/$(SOURCES)/%.c $(HEADERS_BIN)
+	@mkdir -p $(BUILDDIR)
+	@echo "Compiling $(notdir $<)"
+	@$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILDDIR)/%_raw.h $(BUILDDIR)/%_raw.s: $(CURDIR)/$(DATA)/%.raw
+	@mkdir -p $(BUILDDIR)
+	@echo "Converting $(notdir $<)"
+	@bin2s -a 32 -H $(BUILDDIR)/$*_raw.h $< > $(BUILDDIR)/$*_raw.s
+
+$(BUILDDIR)/%_raw.o: $(BUILDDIR)/%_raw.s
+	@echo "Assembling $(notdir $<)"
+	@$(CC) $(ARCH) -c $< -o $@
 
 clean:
-	@rm -rf $(BUILD) $(OUTPUT).elf $(OUTPUT).dol $(OUTPUT).map
-
-$(OFILES): $(OFILES_BIN)
-
-%.raw.o: %.raw
-	@mkdir -p $(BUILDDIR)
-	@echo $(notdir $<)
-	$(bin2o)
+	@rm -rf $(BUILDDIR) $(OUTPUT).elf $(OUTPUT).dol $(OUTPUT).map
