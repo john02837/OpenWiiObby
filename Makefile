@@ -67,11 +67,15 @@ else
 
 DEPENDS	:=	$(OFILES:.o=.d)
 
-# Build data/*.raw -> build/*.raw.o using bin2o (or raw2c/bin2s)
-$(BUILDDIR)/%.raw.o: $(CURDIR)/$(DATA)/%.raw
-	@mkdir -p $(dir $@)
+$(OFILES): $(OFILES_BIN)
+
+%.raw.o: %.raw
 	@echo $(notdir $<)
 	$(bin2o)
+
+-include $(DEPENDS)
+
+endif
 
 -include $(DEPENDS)
 
